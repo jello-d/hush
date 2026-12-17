@@ -82,7 +82,9 @@ include for the current display. It reads the per-shape
 .I ~/.config/shapes/<shape>/mako.conf
 and the display density when a shape resolver (hwdp) is present, and
 falls back to a shipped single-output default otherwise. Both are OPTIONAL soft
-dependencies; hush degrades cleanly without them.
+dependencies; hush degrades cleanly without them. A shape the resolver names
+but nobody authored a fragment for also gets the default, and that is said on
+stderr; no shape at all (hush standalone) is quiet.
 .TP
 .B comms-indicator
 An SNI tray icon drawn as an owned glyph (a rounded tile, frame colour = state).

@@ -16,11 +16,13 @@ width=525
 height=350
 margin=16
 
-# Position: SHAPE-determined, authored in shapes/<shape>/mako.conf (a wall
-# centers on the middle output at the bottom, a single panel is top-right).
-# mako-placement (link/bin) resolves it each session into placement.active
-# (below); the config phase seeds that from the single shape so mako can start
-# before the first run.
+# Position: SHAPE-determined, authored in shapes/<shape>/mako.conf, where
+# <shape> is whatever the display-shape resolver names the current desk (a
+# wall might centre on its middle output at the bottom, a lone panel sit
+# top-right). mako-placement resolves it into placement.active (below) on
+# every display change, falling back to hush's own default.conf, and says so,
+# when the desk has no fragment. install seeds placement.active from
+# default.conf so mako can start before the first run.
 include=~/.config/mako/placement.active
 
 # Behavior

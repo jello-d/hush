@@ -20,12 +20,26 @@ ACTIVE=${MAKO_ACTIVE:-$_cfg/mako/placement.active}
 _self=$(readlink -f "$0" 2>/dev/null || echo "$0")
 _default=${_self%/*}/../share/mako/default.conf
 
+# THE CHAIN IS TWO LINKS: the shape's own fragment, else hush's default.
+# There is no named fallback shape: a resolver's vocabulary is its own, and
+# a name hush hardcoded here went dead the day the resolver renamed it.
+#
+# Falling back is SAID when a shape WAS named, since that is a desk nobody
+# authored a placement for, and it otherwise gets a single-output placement
+# with no clue why. No shape at all (no resolver, or none that answers) is
+# hush standalone, which is ordinary, so that stays quiet.
 _shape=$(hwdp shape 2>/dev/null || true)
-[ -n "$_shape" ] || _shape=single
-SRC=${MAKO_SRC:-$SHAPES/$_shape/mako.conf}
-[ -r "$SRC" ] || SRC=$SHAPES/single/mako.conf
-[ -r "$SRC" ] || SRC=$_default
-[ -r "$SRC" ] || exit 0
+SRC=${MAKO_SRC:-}
+if [ -z "$SRC" ]; then
+  if [ -n "$_shape" ] && [ -r "$SHAPES/$_shape/mako.conf" ]; then
+    SRC=$SHAPES/$_shape/mako.conf
+  else
+    [ -z "$_shape" ] || echo "mako-placement: no placement authored for" \
+      "shape '$_shape' ($SHAPES/$_shape/mako.conf); using hush's default" >&2
+    SRC=$_default
+  fi
+fi
+[ -r "$SRC" ] || { echo "mako-placement: cannot read $SRC" >&2; exit 1; }
 
 # The middle output: the median once sorted left-to-right by layout position.
 # One "name x" record per ENABLED output (Position trails Enabled in wlr-randr).
