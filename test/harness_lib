@@ -7,6 +7,9 @@
 # deletes whatever T holds by then, and an empty mktemp answer must never
 # reach `rm -rf`. A test that adds its own trap must keep both properties;
 # HARNESS_RM is the quoted literal to reuse.
+# A test run on its own is jailed too (test/run already is).
+[ -n "${TEST_JAILED:-}" ] || exec "$(dirname -- "$0")/jail" sh "$0" "$@"
+
 harness_init() {   # <name>
   TEST_NAME=$1
   HERE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
