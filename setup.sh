@@ -13,6 +13,9 @@
 #   ./setup.sh version     the packaged version
 #   ./setup.sh paths       every root hush owns, `KIND<TAB>PATH` per line
 #   ./setup.sh deps        the system deps (share/deps), one per line
+#   ./setup.sh deps install [runtime|test|optional...]
+#                          install the missing ones (default runtime)
+#                          with sudo apt-get; `install` offers it
 #
 # POSIX sh, non-privileged. `install` is the shell mechanism + config (what a
 # provisioner delegates to); the tray icon is a Python/dbus daemon, so it is a
@@ -124,6 +127,9 @@ EOF
 }
 
 do_install() {
+  # Deps first, before anything is placed: on a terminal the missing ones
+  # are installed (sudo asks); off one the command is named and this fails.
+  deps_ensure "$DEPS_LIST" "$0" || return 1
   mkdir -p "$_bin" "$_shr" "$_cfg/mako"
   _payload_stage || return 1
   for _t in "$_root"/bin/*; do _n=$(basename "$_t")
@@ -313,7 +319,7 @@ do_check() {
   _w=${XDG_RUNTIME_DIR:-/tmp}/dnd-comms-warn
   [ ! -s "$_w" ] || warn "filter: $(head -n 1 "$_w")"
   _check_no_source_links
-  deps_report "$DEPS_LIST" '  ' || RC=1
+  deps_report "$DEPS_LIST" '  ' "$0" || RC=1
   _check_tray
 }
 
@@ -338,6 +344,21 @@ do_paths() {
 
 _U="usage: setup.sh [install|service|all|uninstall|check|test|version|paths"
 _U="$_U|deps]"
+# _deps_verb deps [install [scope...]]: the list, or installing from it
+# (deps_install: what is missing, that root is needed, then sudo apt-get).
+# Any other argument is refused with 1: 2 would read as "not adopted".
+_deps_verb() {
+  [ "$#" -gt 1 ] || { deps_lines < "$DEPS_LIST"; return; }
+  [ "$2" = install ] || {
+    echo "setup.sh: deps takes only 'install' ('$2'): one list" >&2; exit 1; }
+  shift 2
+  for _ds; do
+    case $_ds in runtime|test|optional) ;;
+      *) echo "setup.sh: deps install: no scope '$_ds'" >&2; exit 1 ;; esac
+  done
+  deps_install "$DEPS_LIST" "$@"
+}
+
 case "${1:-install}" in
   install)   do_install ;;
   service)   do_service ;;
@@ -347,10 +368,7 @@ case "${1:-install}" in
   test)      exec sh "$_root/test/run" ;;
   version)   echo "$PKG $VERSION" ;;
   paths)     do_paths ;;
-  deps)      [ "$#" -le 1 ] || {
-               echo "setup.sh: deps takes no option ('$2'): one list" >&2
-               exit 1; }
-             deps_lines < "$DEPS_LIST" ;;
+  deps)      _deps_verb "$@" ;;
   -h|--help|help) echo "$_U" ;;
   *) echo "setup.sh: unknown command '${1:-}'" >&2; echo "$_U" >&2; exit 2 ;;
 esac

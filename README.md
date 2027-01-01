@@ -42,11 +42,14 @@ to pick up changes. `setup.sh paths` lists every location hush uses.
 
 The system deps are `share/deps`, the only list (`setup.sh deps` prints it,
 `check` probes it, a provisioner installs from it; grammar: shared-notes
-`_install-placement.md`, "setup.sh deps"). Beyond it, the icon needs a
-StatusNotifierItem tray host (waybar's tray, or any desktop's). Without a
-display-shape resolver (e.g. hwdp) hush uses its single-output default. The
-tray icon's Python deps (`dbus-next`, `Pillow`) are pulled into the venv by
-`setup.sh service`.
+`_install-placement.md`, "setup.sh deps"). `./setup.sh deps install`
+installs the missing ones (`test` or `optional` for those scopes): it says
+what is needed and that it takes root, then runs `sudo apt-get install`,
+and `install` does the same on a terminal before placing anything. Beyond
+it, the icon needs a StatusNotifierItem tray host (waybar's tray, or any
+desktop's). Without a display-shape resolver (e.g. hwdp) hush uses its
+single-output default. The tray icon's Python deps (`dbus-next`, `Pillow`)
+are pulled into the venv by `setup.sh service`.
 
 POSIX shell throughout, except the tray daemon (Python); no daemon in the core.
 Apache-2.0.
