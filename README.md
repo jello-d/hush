@@ -40,11 +40,13 @@ to pick up changes. `setup.sh paths` lists every location hush uses.
 
 ## Dependencies
 
-`mako` + `makoctl` (the filter drives mako), and a StatusNotifierItem tray host
-for the icon (waybar's tray, or any desktop's). Optional: a display-shape
-resolver (e.g. hwdp) for per-shape placement/sizing; absent, hush
-uses its single-output default. The tray icon's Python deps (`dbus-next`,
-`Pillow`) are pulled into the venv by `setup.sh service`.
+The system deps are `share/deps`, the only list (`setup.sh deps` prints it,
+`check` probes it, a provisioner installs from it; grammar: shared-notes
+`_install-placement.md`, "setup.sh deps"). Beyond it, the icon needs a
+StatusNotifierItem tray host (waybar's tray, or any desktop's). Without a
+display-shape resolver (e.g. hwdp) hush uses its single-output default. The
+tray icon's Python deps (`dbus-next`, `Pillow`) are pulled into the venv by
+`setup.sh service`.
 
 POSIX shell throughout, except the tray daemon (Python); no daemon in the core.
 Apache-2.0.

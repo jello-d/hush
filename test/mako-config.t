@@ -20,9 +20,7 @@ harness_init mako-config
 CFG=$HERE/share/mako/config
 [ -f "$CFG" ] || fail "$CFG is missing"
 
-command -v mako >/dev/null 2>&1 || {
-  printf 'skip %s (no mako)\n' "$TEST_NAME"
-  exit 0; }
+dep_have cmd mako || exit 0
 
 # A SCRATCH HOME, seeded the way install seeds it, because the config
 # include's two files by `~` path and a missing include is itself a parse

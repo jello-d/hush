@@ -12,6 +12,7 @@
 #   ./setup.sh test        run the in-repo test suite (test/run)
 #   ./setup.sh version     the packaged version
 #   ./setup.sh paths       every root hush owns, `KIND<TAB>PATH` per line
+#   ./setup.sh deps        the system deps (share/deps), one per line
 #
 # POSIX sh, non-privileged. `install` is the shell mechanism + config (what a
 # provisioner delegates to); the tray icon is a Python/dbus daemon, so it is a
@@ -39,8 +40,15 @@ _pay=$_shr/$PKG
 # one is retired only once the new one is built, never before.
 VENV=${HUSH_VENV:-$_pay/venv}
 _oldvenv=$HOME/.venvs/$PKG
-DEPS="mako makoctl"   # the filter drives mako; the tray needs a tray host
 RC=0
+
+# --- deps: share/deps, probed through lib/deps_lib ------------------------
+# lib/deps_lib is the shared-notes canonical, vendored; the list is the only
+# copy of the names. deps_report renders it: a missing runtime dep FAILs,
+# a missing test dep WARNs, optional deps are counted, never probed.
+. "$_root/lib/deps_lib"
+# HUSH_DEPS_LIST is a TEST seam (test/deps.t feeds a list it can fail).
+DEPS_LIST=${HUSH_DEPS_LIST:-$_root/share/deps}
 
 # marker contract: plain [OK]/[FAIL]/[WARN] an integrator styles in its palette;
 # self-coloured at a terminal, plain when piped or under NO_COLOR.
@@ -305,9 +313,7 @@ do_check() {
   _w=${XDG_RUNTIME_DIR:-/tmp}/dnd-comms-warn
   [ ! -s "$_w" ] || warn "filter: $(head -n 1 "$_w")"
   _check_no_source_links
-  for _d in $DEPS; do
-    command -v "$_d" >/dev/null 2>&1 && ok "dep $_d present" \
-      || warn "dep $_d absent (the filter/tray need it)"; done
+  deps_report "$DEPS_LIST" '  ' || RC=1
   _check_tray
 }
 
@@ -330,7 +336,8 @@ do_paths() {
   printf 'runtime\t%s\n' "${XDG_RUNTIME_DIR:-/tmp}/dnd-comms-warn"
 }
 
-_U="usage: setup.sh [install|service|all|uninstall|check|test|version|paths]"
+_U="usage: setup.sh [install|service|all|uninstall|check|test|version|paths"
+_U="$_U|deps]"
 case "${1:-install}" in
   install)   do_install ;;
   service)   do_service ;;
@@ -340,6 +347,10 @@ case "${1:-install}" in
   test)      exec sh "$_root/test/run" ;;
   version)   echo "$PKG $VERSION" ;;
   paths)     do_paths ;;
+  deps)      [ "$#" -le 1 ] || {
+               echo "setup.sh: deps takes no option ('$2'): one list" >&2
+               exit 1; }
+             deps_lines < "$DEPS_LIST" ;;
   -h|--help|help) echo "$_U" ;;
   *) echo "setup.sh: unknown command '${1:-}'" >&2; echo "$_U" >&2; exit 2 ;;
 esac

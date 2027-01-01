@@ -9,19 +9,17 @@
 # can find the live desktop or the session bus. Visibility is read from
 # PIXELS, because mako still LISTS a notification it hides (measured).
 #
-# Skips where the tools are missing (sway, mako, grim, gdbus, dbus-daemon,
-# python3 with Pillow). Takes about 20 seconds.
+# Skips where a test dep in share/deps is missing (sway, mako, grim, gdbus,
+# dbus-daemon, python3 with Pillow). Takes about 20 seconds.
 set -u
 
 . "$(dirname "$0")/harness_lib"
 harness_init filter-live
 
 for _c in sway mako makoctl grim gdbus dbus-daemon python3; do
-  command -v "$_c" >/dev/null 2>&1 || {
-    printf 'skip %s (no %s)\n' "$TEST_NAME" "$_c"; exit 0; }
+  dep_have cmd "$_c" || exit 0
 done
-python3 -I -c 'import PIL' 2>/dev/null || {
-  printf 'skip %s (no Pillow)\n' "$TEST_NAME"; exit 0; }
+dep_have py PIL || exit 0
 
 mkdir -m 0700 "$T/run"
 mkdir -p "$T/home/.config/mako" "$T/home/.config/hush"
