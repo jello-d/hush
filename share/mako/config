@@ -9,7 +9,15 @@ padding=20
 # Title one notch LARGER than the body (size="larger" is relative, so the
 # title stays a step above the body at any base font: 11 on a low-res panel,
 # 18 on the design). Body forced white so only the title carries the accent.
-format=<big><b>%s</b></big>\n<span foreground="#fff">%b</span>
+#
+# THE LEADING &#8203; (a zero-width space) IS WHAT MAKES <big> WORK AT ALL.
+# mako 1.10 parses the markup, then inserts its output-scale attribute over
+# the whole text from offset 0, and Pango lets the LATER of two scale
+# attributes with the same start win. <big> is a scale attribute, so one that
+# opens the text is overridden and the title renders at body size; measured,
+# a single title drew 24px tall and a grouped one, whose `(%g) ` moved <big>
+# off offset 0, 29px. Every format here that opens with <big> keeps this.
+format=&#8203;<big><b>%s</b></big>\n<span foreground="#fff">%b</span>
 
 # Sizing
 width=525
@@ -61,6 +69,14 @@ background-color=#550000ee
 border-color=#FF4444cc
 default-timeout=0
 
+# A GROUP LOOKS LIKE ONE NOTIFICATION, plus its count. mako's BUILT-IN
+# `[grouped]` swaps in `(%g) <b>%s</b>\n%b`, which drops the larger title and
+# the white body, so the second notification from an app changed shape. Only
+# the format is overridden; the built-in's visibility rules are left alone.
+# `(%g) ` already keeps <big> off offset 0 (see the global format).
+[grouped]
+format=(%g) <big><b>%s</b></big>\n<span foreground="#fff">%b</span>
+
 # Match Chrome notifications that have a "Join" action
 # We can't match on the existance of "Join" but we can filter on actionable 
 # as well as ensure that there is a summary and it comes from Chrome. Hacky.
@@ -101,12 +117,12 @@ border-color=#5599FF
 # still belongs to the title alone. mux's dim span nests INSIDE this one and
 # wins for the host, which is the only part meant to recede.
 [app-name="mux"]
-format=<big><b>%s</b></big> <span foreground="#fff">%b</span>
+format=&#8203;<big><b>%s</b></big> <span foreground="#fff">%b</span>
 
 # AND AGAIN WHEN GROUPED, or the shape changes the moment a second session
-# speaks. `[grouped]` is one of mako's BUILT-IN criteria: it swaps in
-# `(%g) <b>%s</b>\n%b` and hides all but the first of a group, so without this
-# the second banner would silently go back to a two-row title. Only the format
+# speaks. The `[grouped]` rule above (and mako's built-in under it) joins
+# with `\n` and hides all but the first of a group, so without this the
+# second banner would silently go back to a two-row title. Only the format
 # is overridden here; the grouping and visibility rules are left alone.
 [app-name="mux" grouped]
 format=(%g) <big><b>%s</b></big> <span foreground="#fff">%b</span>

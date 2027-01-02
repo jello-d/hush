@@ -104,4 +104,26 @@ host goes back to its own row: [$_fmt]" ;;
   esac
 done
 
+# NO FORMAT OPENS WITH <big>. mako inserts its output-scale attribute over the
+# whole text from offset 0 after parsing, and the later of two same-start
+# scale attributes wins, so a leading <big> silently renders at body size
+# (measured: 24px single against 29px grouped). The zero-width &#8203; ahead
+# of it is the fix; this holds every format to it, counted.
+_n=$(grep -c '^format=' "$CFG" || :)
+[ "$_n" -ge 4 ] || fail "expected at least 4 format= lines, found $_n"
+_bad=$(grep -n '^format=<big>' "$CFG" || :)
+[ -z "$_bad" ] || fail "a format opens with <big>, which mako cancels, so
+that title renders at body size: $_bad"
+
+# A GROUP KEEPS THE LARGER TITLE. mako's built-in [grouped] format has no
+# <big>, so without an override the second notification from any app shrinks.
+_g=$(awk '$0=="[grouped]" {f=1; next} f && /^format=/ {print; exit}
+  f && /^\[/ {exit}' "$CFG")
+case $_g in
+  (*'<big><b>%s</b></big>'*) ;;
+  (*) fail "[grouped] has no format with the larger title, so a group
+shrinks back to mako's built-in: [$_g]" ;;
+esac
+echo "mako-config: $_n formats, none opening with <big>; [grouped] keeps it"
+
 pass
